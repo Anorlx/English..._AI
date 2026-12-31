@@ -1,0 +1,51 @@
+# Dependencies, local speech engine, generated captions and study history
+node_modules/
+.runtime/
+.cache/
+.data/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.log
+
+# Private machine and provider settings
+.env
+.env.*
+.npmrc
+*.local
+*.local.*
+*.pem
+*.key
+*.p12
+*.pfx
+**/credentials.*
+**/secrets.*
+**/settings.json
+**/config.json
+**/api-key*
+**/api_key*
+**/cookies*
+**/auth.json
+recordings/
+downloads/
+*.wav
+*.webm
+
+# Editor and OS metadata
+.DS_Store
+._*
+.idea/
+.vscode/
+
+# Locally captured or imported media and subtitle files
+*.har
+*.mp3
+*.mp4
+*.m4a
+!public/cornwall.m4a
+!public/demo.m4a
+*.aac
+*.srt
+*.vtt
+*.ass
