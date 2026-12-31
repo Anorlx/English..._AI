@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="用短课和 B 站视频逐句精听、听写和跟读。">
+  <title>逐句英语 · 精听练习</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%230071ec'/%3E%3Cpath d='M7 16v5m5-10v13m6-18v24m6-18v13m5-10v6' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <!-- local-styles -->
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <!-- local-symbols -->
+  <a href="#workspace" class="skip">跳到练习内容</a>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar glass" id="sidebar" aria-label="学习空间">
+      <a class="brand" href="/" aria-label="逐句英语首页">
+        <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>逐句英语</span>
+      </a>
+      <nav aria-label="学习导航" id="navigation">
+        <button id="nav-practice" data-view="practice" aria-label="精听练习" title="精听练习" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-headphones"></use></svg><span>精听练习</span><span class="compact-name">精听</span></button>
+        <button id="materials" data-view="materials" aria-label="练习素材" title="练习素材"><svg class="icon" aria-hidden="true"><use href="#i-library-big"></use></svg><span>练习素材</span><span class="compact-name">素材</span></button>
+        <button id="nav-review" data-view="review" aria-label="复习本" title="复习本"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><span>复习本</span><span class="compact-name">复习</span><span id="review-count" hidden></span></button>
+        <button id="nav-history" data-view="history" aria-label="学习记录" title="学习记录"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg><span>学习记录</span><span class="compact-name">记录</span></button>
+      </nav>
+      <section class="recents" id="recents" aria-labelledby="recent-label" hidden>
+        <h2 id="recent-label">最近学习</h2>
+        <div id="recent-lessons"></div>
+      </section>
+      <div class="sidebar-foot">
+        <button class="goal-link" id="goal-link" title="查看今日练习与目标">
+          <span class="goal-ring" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-flame"></use></svg></span>
+          <span class="goal-copy">今日练习<strong id="today-count">0 / 10 句</strong></span>
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        </button>
+        <button id="sidebar-settings" class="settings-link" title="模型设置"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>模型设置</span></button>
+      </div>
+    </aside>
+
+    <div class="main-pane">
+      <header class="toolbar glass">
+        <div class="toolbar-inner">
+          <button id="toggle-sidebar" class="icon-button" aria-label="收起侧栏" aria-controls="sidebar" aria-expanded="true" title="收起侧栏"><svg class="icon" aria-hidden="true"><use href="#i-panel-left"></use></svg></button>
+          <h1 id="view-title" tabindex="-1">精听练习</h1>
+          <form id="source-form" class="source-form">
+            <div class="source-input">
+              <svg class="icon" aria-hidden="true"><use href="#i-link-2"></use></svg>
+              <label class="sr-only" for="video-url">B 站视频链接</label>
+              <input id="video-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="2500" placeholder="粘贴 B 站链接或 BV 号" required>
+              <button id="clear-source" class="icon-button" aria-label="清空链接" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+            </div>
+            <button id="open-video" class="go" type="submit" aria-label="打开视频" title="打开视频"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+          </form>
+          <div class="toolbar-actions">
+            <button class="icon-button" id="shortcuts" aria-label="快捷键" title="快捷键"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"></use></svg></button>
+            <button id="header-login" class="login-button"><svg class="icon" aria-hidden="true"><use href="#i-tv-minimal"></use></svg>登录 B 站</button>
+            <button id="logout" class="login-button" hidden><svg class="icon" aria-hidden="true"><use href="#i-tv-minimal"></use></svg>退出 B 站</button>
+            <button id="settings" class="icon-button" aria-label="模型设置" title="模型设置"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+          </div>
+        </div>
+      </header>
+      <main id="workspace" tabindex="-1">
+        <div id="sync-notice" class="sync-notice" hidden>
+          <p id="save-message" role="status" class="notice"></p>
+          <button id="retry-save" class="text-button">重新保存</button>
+        </div>
+        <p id="source-status" class="notice" role="status" hidden></p>
+        <div id="practice-view" class="view">
+          <div id="workbench" class="workbench">
+            <div class="session-column">
+              <section class="panel media-card" aria-label="播放器">
+                <div class="screen">
+                  <video id="video" controls playsinline preload="metadata" hidden></video>
+                  <div id="demo-screen" class="demo-screen">
+                    <div class="cover-copy">
+                      <p class="demo-label"><svg class="icon" aria-hidden="true"><use href="#i-headphones"></use></svg><span id="course-tag">旅行英语 · 英音</span></p>
+                      <h2 class="demo-name" id="course-name" lang="en">A Morning in Cornwall</h2>
+                    </div>
+                    <button class="icon-button glass-clear" id="audio-mute" aria-label="静音" title="静音"><svg class="icon" aria-hidden="true"><use href="#i-volume-2"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-volume-x"></use></svg></button>
+                    <audio id="demo-audio" preload="metadata"></audio>
+                  </div>
+                  <div id="caption-mask" hidden></div>
+                  <p id="screen-caption" class="screen-caption" hidden></p>
+                </div>
+                <div class="media-details" id="media-details" hidden>
+                  <h2 id="media-title"></h2>
+                  <label id="part-label" hidden><select id="video-part" aria-label="选择分集"></select></label>
+                  <label class="mask-switch"><input id="mask" type="checkbox">遮住底部字幕</label>
+                  <a id="original-video" target="_blank" rel="noopener noreferrer" title="打开原视频" aria-label="打开原视频"><svg class="icon" aria-hidden="true"><use href="#i-external-link"></use></svg></a>
+                </div>
+                <div id="audio-timeline" class="audio-timeline">
+                  <span id="now">00:00</span>
+                  <div class="wave-control" id="wave-control">
+                    <div id="waveform" class="waveform" aria-hidden="true"></div>
+                    <div id="cue-window" aria-hidden="true"></div>
+                    <i class="wave-pointer" aria-hidden="true"></i>
+                    <input id="audio-range" aria-label="音频进度" type="range" min="0" max="100" value="0" step="0.01">
+                  </div>
+                  <span id="duration">00:58</span>
+                </div>
+                <div class="transport" role="group" aria-label="播放与切句">
+                  <label class="speed">
+                    <select id="speed" aria-label="播放语速">
+                      <option value="0.65">0.65×</option><option value="0.8">0.8×</option>
+                      <option value="1" selected>1.0×</option><option value="1.2">1.2×</option>
+                      <option value="1.5">1.5×</option>
+                    </select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                  </label>
+                  <div class="phrase-play">
+                    <button id="previous" class="icon-button" aria-label="上一句" title="上一句  ←"><svg class="icon" aria-hidden="true"><use href="#i-skip-back"></use></svg></button>
+                    <button id="audio-play" class="round-play" aria-label="连续播放" title="连续播放"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg></button>
+                    <button id="next" class="icon-button" aria-label="下一句" title="下一句  →"><svg class="icon" aria-hidden="true"><use href="#i-skip-forward"></use></svg></button>
+                  </div>
+                  <label class="loop-control" title="单句循环  L">
+                    <input class="sr-only" id="repeat" type="checkbox" role="switch" aria-label="单句循环">
+                    <svg class="icon" aria-hidden="true"><use href="#i-repeat-1"></use></svg><span>单句循环</span>
+                  </label>
+                </div>
+                <p id="play-status" class="play-status notice" role="status" hidden></p>
+              </section>
+
+              <section class="panel desk" aria-label="逐句练习">
+                <div class="practice-header">
+                  <div class="practice-tabs segmented" role="tablist" aria-label="练习方式">
+                    <button id="dictation-tab" role="tab" aria-selected="true" aria-controls="dictation" data-tab="dictation">听写</button>
+                    <button id="voice-tab" role="tab" aria-selected="false" aria-controls="voice" data-tab="voice" tabindex="-1">跟读</button>
+                    <button id="study-tab" role="tab" aria-selected="false" aria-controls="reading" data-tab="reading" tabindex="-1">精读</button>
+                  </div>
+                  <div class="ref-controls">
+                    <label class="caption-switch">
+                      <input id="show-caption" class="sr-only" type="checkbox" role="switch" aria-label="显示原文" checked>
+                      <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-eye-off"></use></svg><span id="caption-switch-label">隐藏原文</span>
+                    </label>
+                    <button id="mobile-reader" class="icon-button" title="查看字幕全文" aria-label="查看字幕全文"><svg class="icon" aria-hidden="true"><use href="#i-align-left"></use></svg></button>
+                  </div>
+                </div>
+                <div class="practice-body">
+                  <div class="current-meta" id="current-meta">
+                    <span id="position" class="position"></span><span class="dot"></span><span id="clip-time"></span>
+                    <button id="replay" class="replay" title="重听本句  空格"><svg class="icon" aria-hidden="true"><use href="#i-rotate-ccw"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg><span id="replay-label">重听本句</span></button>
+                    <button id="save-cue" class="icon-button" aria-label="收藏本句" title="收藏本句"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><span class="sr-only">收藏本句</span></button>
+                  </div>
+                  <p id="reference" class="reference" lang="en"></p>
+                  <div id="caption-notice" class="caption-notice" hidden>
+                    <p id="caption-status" role="status"></p>
+                    <progress id="caption-progress" max="100" aria-label="字幕生成进度" hidden></progress>
+                    <div class="caption-actions">
+                      <button id="login" class="primary" hidden>扫码读取完整字幕</button>
+                      <button id="caption-import" class="outline" hidden>导入字幕</button>
+                      <button id="retry-captions" class="outline" hidden>重新生成</button>
+                    </div>
+                  </div>
+                  <div id="dictation" role="tabpanel" aria-labelledby="dictation-tab">
+                    <label class="sr-only" for="answer">听写答案</label>
+                    <div class="writing-area">
+                      <textarea id="answer" lang="en" rows="3" maxlength="2400" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="在这里输入你听到的英文…"></textarea>
+                      <span class="words" id="words"></span>
+                    </div>
+                    <div class="actions">
+                      <button id="dictation-ai" class="tutor"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>AI 纠错与语法</button>
+                      <button id="check" class="primary">检查听写<kbd id="enter-shortcut">⌘ ↵</kbd></button>
+                    </div>
+                    <p id="dictation-status" class="exercise-status" role="status" hidden></p>
+                    <ul id="dictation-edits" class="edits" hidden></ul>
+                    <div id="dictation-feedback" class="feedback" aria-live="polite" hidden></div>
+                  </div>
+                  <div id="voice" role="tabpanel" aria-labelledby="voice-tab" hidden>
+                    <div class="record-area">
+                      <button id="record" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-mic"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-square"></use></svg><span id="record-label">开始录音</span></button>
+                      <span id="record-time">最长 45 秒</span>
+                      <audio id="take" controls preload="metadata" aria-label="回放跟读录音" hidden></audio>
+                    </div>
+                    <div class="actions">
+                      <button id="voice-ai" class="tutor"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>AI 跟读反馈</button>
+                      <button id="local-review" class="outline"><svg class="icon" aria-hidden="true"><use href="#i-audio-lines"></use></svg>核对跟读</button>
+                    </div>
+                    <p id="voice-status" class="exercise-status" role="status" hidden></p>
+                    <div id="voice-feedback" class="feedback" aria-live="polite" hidden></div>
+                  </div>
+                  <div id="reading" role="tabpanel" aria-labelledby="study-tab" hidden>
+                    <div id="lesson-note">
+                      <p id="meaning"></p>
+                      <p id="grammar" class="insight"></p>
+                    </div>
+                    <button id="explain" class="tutor"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>AI 讲解本句</button>
+                    <div id="reading-feedback" class="feedback" aria-live="polite" hidden></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <section id="transcript-panel" class="panel transcript" aria-labelledby="transcript-title">
+              <div class="transcript-header">
+                <div class="transcript-top">
+                  <div class="section-title"><h2 id="transcript-title">字幕全文</h2><span id="cue-count" class="count" aria-live="polite"></span></div>
+                  <div class="transcript-actions">
+                    <label class="follow-label"><span>跟随播放</span><input type="checkbox" id="follow" role="switch" checked aria-label="跟随播放"></label>
+                    <span class="divider"></span>
+                    <button id="toggle-search" class="icon-button" title="搜索字幕  /" aria-label="搜索字幕" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></button>
+                    <button id="expand-transcript" class="icon-button" title="展开阅读" aria-label="展开阅读" aria-controls="transcript-dialog" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-maximize-2"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-minimize-2"></use></svg></button>
+                  </div>
+                </div>
+                <div id="search-bar" hidden><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                  <input id="cue-search" aria-label="搜索单词或时间" type="search" autocomplete="off" spellcheck="false" maxlength="180" placeholder="搜索关键词或时间，如 01:20">
+                  <button class="icon-button" id="close-search" aria-label="关闭搜索"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button>
+                </div>
+              </div>
+              <p id="transcript-empty" class="transcript-empty" role="status" hidden></p>
+              <ol id="cue-list" class="cue-list" aria-label="选择句子"></ol>
+              <div class="transcript-footer">
+                <div class="track-controls">
+                  <span class="track-choice"><svg class="icon" aria-hidden="true"><use href="#i-captions"></use></svg><select id="track" aria-label="选择字幕轨"></select><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
+                  <button id="pick-subtitle" class="icon-button" title="导入字幕" aria-label="导入字幕"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg></button>
+                  <input id="subtitle-file" type="file" accept=".srt,.vtt,.json" hidden>
+                </div>
+                <button id="locate-cue" class="text-button"><svg class="icon" aria-hidden="true"><use href="#i-locate-fixed"></use></svg>定位当前句</button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section id="materials-view" class="view collection" aria-labelledby="material-title" hidden>
+          <h2 id="material-title">练习素材</h2>
+          <div class="material-grid">
+            <button class="material" id="try-coast">
+              <span class="art coast"></span>
+              <span class="material-copy"><strong lang="en">A Morning in Cornwall</strong><small>英音 · 旅行英语 · 20 句 · 58 秒</small></span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+            </button>
+            <button class="material" id="try-demo">
+              <span class="art habit"></span>
+              <span class="material-copy"><strong lang="en">Small Steps, Better English</strong><small>美音 · 学习习惯 · 6 句 · 22 秒</small></span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+            </button>
+            <button class="material" id="try-video">
+              <span class="art museum"></span>
+              <span class="material-copy"><strong lang="en">Why is the Mona Lisa so famous?</strong><small>B 站 · TED-Ed · 英语科普</small></span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+            </button>
+          </div>
+        </section>
+        <section id="library-view" class="view collection" aria-labelledby="library-title" hidden>
+          <h2 id="library-title">学习记录</h2>
+          <div id="history-stats" class="panel history-stats" hidden>
+            <div class="goal-summary">
+              <span class="goal-ring" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-flame"></use></svg></span>
+              <div><strong id="goal-heading"></strong><p id="goal-detail"></p></div>
+            </div>
+            <label>每日目标<select id="daily-goal">
+              <option value="5">5 句</option><option value="10">10 句</option><option value="15">15 句</option><option value="20">20 句</option><option value="30">30 句</option>
+            </select></label>
+            <p id="goal-status" role="status" hidden></p>
+          </div>
+          <div id="review-filter" class="segmented" aria-label="复习范围" role="group" hidden>
+            <button data-filter="all" aria-pressed="true">全部</button>
+            <button data-filter="errors" aria-pressed="false">听写错句</button>
+            <button data-filter="saved" aria-pressed="false">已收藏</button>
+          </div>
+          <div id="library-content" class="panel library-content"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="transcript-dialog" class="reader-dialog" aria-labelledby="transcript-title"></dialog>
+  <dialog id="shortcut-dialog" class="sheet" aria-labelledby="shortcut-title">
+    <div class="dialog-heading"><h2 id="shortcut-title">快捷键</h2><button class="icon-button" data-close aria-label="关闭快捷键"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div>
+    <dl class="keymap">
+      <div><dt>上一句 / 下一句</dt><dd><kbd>←</kbd><kbd>→</kbd></dd></div>
+      <div><dt>重听或暂停本句</dt><dd><kbd>Space</kbd></dd></div>
+      <div><dt>打字时重听</dt><dd><kbd>Alt / ⌥</kbd><kbd>R</kbd></dd></div>
+      <div><dt>检查听写</dt><dd><kbd>Ctrl / ⌘</kbd><kbd>Enter</kbd></dd></div>
+      <div><dt>开关单句循环</dt><dd><kbd>L</kbd></dd></div>
+      <div><dt>显示或隐藏原文</dt><dd><kbd>H</kbd></dd></div>
+      <div><dt>搜索字幕</dt><dd><kbd>/</kbd></dd></div>
+    </dl>
+  </dialog>
+
+  <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <div class="dialog-heading"><h2 id="settings-title">模型设置</h2><button id="close-settings" class="quiet small" type="button" aria-label="关闭设置">关闭</button></div>
+      <p class="field-help">接入你自己的 OpenAI 兼容 API。API Key 在本次页面打开期间有效。</p>
+      <fieldset>
+        <legend>听写与精读</legend>
+        <label>Base URL <input name="baseUrl" type="url" placeholder="https://你的服务地址/v1" autocomplete="off" maxlength="600"></label>
+        <label>模型名称 <input name="model" type="text" autocomplete="off" maxlength="160" placeholder="服务商提供的模型 ID"></label>
+        <label>API Key <input name="key" type="password" autocomplete="new-password" maxlength="800" placeholder="本地模型可留空"></label>
+      </fieldset>
+      <fieldset>
+        <legend>跟读反馈</legend>
+        <label>语音方式 <select id="speech-mode" name="speechMode">
+          <option value="off">本机核对与录音回听</option>
+          <option value="transcribe">语音转写，再用文本模型纠错</option>
+          <option value="audio">音频模型听录音并反馈发音</option>
+        </select></label>
+        <div id="speech-settings" class="speech-settings" hidden>
+          <label>语音模型名称 <input name="speechModel" autocomplete="off" maxlength="160"></label>
+          <label>语音 Base URL <input name="speechBaseUrl" type="url" autocomplete="off" maxlength="600" placeholder="留空则使用听写 Base URL"></label>
+          <label>语音 API Key <input name="speechKey" type="password" autocomplete="new-password" maxlength="800" placeholder="同一服务可沿用听写 API Key"></label>
+          <p class="field-help">点「AI 跟读反馈」时，会把本句录音发给你选择的语音服务。</p>
+        </div>
+      </fieldset>
+      <p id="settings-status" role="status" class="notice" hidden></p>
+      <button class="primary" type="submit">保存设置</button>
+    </form>
+  </dialog>
+
+  <dialog id="login-dialog" class="sheet" aria-labelledby="login-title">
+    <div class="dialog-heading"><h2 id="login-title">连接 B 站字幕</h2><button id="close-login" class="quiet small" type="button" aria-label="关闭连接">关闭</button></div>
+    <p class="field-help">用哔哩哔哩 App 扫码并确认。登录会话保留到本机网页服务关闭。</p>
+    <img id="qr" width="224" height="224" alt="B 站扫码登录二维码" hidden>
+    <p id="login-status" role="status"></p>
+    <button id="refresh-login" class="small" type="button" hidden>重新生成二维码</button>
+  </dialog>
+</body>
+</html>
